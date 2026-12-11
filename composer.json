@@ -1,0 +1,49 @@
+{
+    "name": "squid-web/laravel-centralai-client",
+    "description": "Laravel client for the Central AI gateway: text, use cases, images, tools, batches and signed webhooks.",
+    "keywords": [
+        "laravel",
+        "ai",
+        "openai",
+        "anthropic",
+        "gateway"
+    ],
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.2",
+        "illuminate/http": "^11.0|^12.0|^13.0",
+        "illuminate/support": "^11.0|^12.0|^13.0"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^9.0|^10.0|^11.0",
+        "phpunit/phpunit": "^11.0|^12.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "SquidWeb\\CentralAi\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "SquidWeb\\CentralAi\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "SquidWeb\\CentralAi\\CentralAiServiceProvider"
+            ],
+            "aliases": {
+                "CentralAi": "SquidWeb\\CentralAi\\Facades\\CentralAi"
+            }
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable"
+}
