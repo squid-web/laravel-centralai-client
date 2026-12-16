@@ -28,8 +28,15 @@ class CentralAi
      * POST /text: text or JSON. $input is a string, or a list of messages
      * ([['role' => 'user', 'content' => '…'], …]).
      *
+     * With `images` (1 to 4 file ids from upload() or https URLs) the model also reads
+     * images; they belong to the last user message (or to a string $input). A tier then
+     * only picks models that read images; if none can, the request fails with
+     * `images_not_supported`. Not in batch mode.
+     *
+     *     CentralAi::text('Describe the face.', ['images' => [$url], 'json_schema' => [...], 'tier' => 'fast', 'wait' => 25])->json();
+     *
      * @param  string|list<array{role: string, content: string}>  $input
-     * @param  array<string, mixed>  $options  also system, json_schema, max_output_tokens
+     * @param  array<string, mixed>  $options  also system, json_schema, max_output_tokens, images, tools, web_search
      */
     public function text(string|array $input, array $options = []): Job
     {

@@ -52,6 +52,14 @@ if ($job->succeeded()) {
 // Free text, or JSON with a json_schema option
 $summary = CentralAi::text('Summarise this: …', ['tier' => 'fast', 'wait' => 20])->text();
 
+// Let the model read images (file ids from upload() or https URLs, 1 to 4)
+$face = CentralAi::text('Describe the face: shape, eyes, nose, mouth and hairline.', [
+    'images' => [$photoUrl],
+    'json_schema' => ['name' => 'face', 'schema' => [/* … */]],
+    'tier' => 'fast',
+    'wait' => 25,
+])->json();
+
 // Asynchronous: get the result via your webhook, or poll from a queued job
 $job = CentralAi::task('article-write', ['topic' => 'Cycling in Utrecht'], ['webhook_url' => route('webhooks.central-ai')]);
 $job = CentralAi::wait($job, timeout: 300)->throw();
