@@ -26,16 +26,19 @@ class CentralAi
 
     /**
      * POST /text: text or JSON. $input is a string, or a list of messages
-     * ([['role' => 'user', 'content' => '…'], …]).
+     * ([['role' => 'user', 'content' => '…'], …]). The messages go to the gateway as they are.
      *
-     * With `images` (1 to 4 file ids from upload() or https URLs) the model also reads
-     * images; they belong to the last user message (or to a string $input). A tier then
-     * only picks models that read images; if none can, the request fails with
-     * `images_not_supported`. Not in batch mode.
+     * The model can look at images. A user message's `content` may then be a list of parts
+     * in the order the model should see them (see Content::text() and Content::image()):
+     * `{type: text, text}` and `{type: image, url | file_id, detail?}`. Or use the short
+     * form: the `images` option (at most 20 https URLs or file ids from upload()) comes after
+     * a string $input, or after the last user message. A tier then only picks models that
+     * read images; if none can, the request fails with `model_cannot_use_images`. In batch
+     * mode such a job runs realtime.
      *
      *     CentralAi::text('Describe the face.', ['images' => [$url], 'json_schema' => [...], 'tier' => 'fast', 'wait' => 25])->json();
      *
-     * @param  string|list<array{role: string, content: string}>  $input
+     * @param  string|list<array{role: string, content: string|list<array<string, string>>}>  $input
      * @param  array<string, mixed>  $options  also system, json_schema, max_output_tokens, images, tools, web_search
      */
     public function text(string|array $input, array $options = []): Job

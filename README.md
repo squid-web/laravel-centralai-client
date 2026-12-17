@@ -52,13 +52,23 @@ if ($job->succeeded()) {
 // Free text, or JSON with a json_schema option
 $summary = CentralAi::text('Summarise this: …', ['tier' => 'fast', 'wait' => 20])->text();
 
-// Let the model read images (file ids from upload() or https URLs, 1 to 4)
+// Let the model look at images: https URLs or file ids from upload(), at most 20
 $face = CentralAi::text('Describe the face: shape, eyes, nose, mouth and hairline.', [
     'images' => [$photoUrl],
     'json_schema' => ['name' => 'face', 'schema' => [/* … */]],
     'tier' => 'fast',
     'wait' => 25,
 ])->json();
+
+// Or mix text and images in one message, in the order the model should see them
+use SquidWeb\CentralAi\Content;
+
+$choice = CentralAi::text([['role' => 'user', 'content' => [
+    Content::text('Blog: "The best air fryers". Photo 1:'),
+    Content::image($url1, 'low'),
+    Content::text('Photo 2:'),
+    Content::image($url2, 'low'),
+]]], ['system' => 'Pick the photo that fits best.', 'json_schema' => [/* … */], 'tier' => 'fast', 'wait' => 20])->json();
 
 // Asynchronous: get the result via your webhook, or poll from a queued job
 $job = CentralAi::task('article-write', ['topic' => 'Cycling in Utrecht'], ['webhook_url' => route('webhooks.central-ai')]);
@@ -73,6 +83,8 @@ $batch = CentralAi::batch($items, ['use_case' => 'product-description', 'webhook
 ```
 
 Options accepted by every job: `tier`, `model`, `effort`, `tags`, `metadata`, `webhook_url`, `wait`, `mode` (`realtime` or `batch`) and `idempotency_key` (sent as the `Idempotency-Key` header). `null` options are left out.
+
+With images, a tier only picks models that read them (`supports_images_input` in `CentralAi::models()`); if none can, the request fails with `model_cannot_use_images`. `detail` (`low`, `high`, `auto`) only matters for OpenAI models. In batch mode a job with images runs realtime.
 
 API errors throw a `SquidWeb\CentralAi\CentralAiException` with `errorCode` (for example `budget_exceeded`, `model_not_allowed`, `invalid_request`), `status` and `details`.
 

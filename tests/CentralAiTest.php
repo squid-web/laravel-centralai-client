@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use SquidWeb\CentralAi\CentralAi as Client;
 use SquidWeb\CentralAi\CentralAiException;
+use SquidWeb\CentralAi\Content;
 use SquidWeb\CentralAi\Facades\CentralAi;
 use SquidWeb\CentralAi\Job;
 use SquidWeb\CentralAi\Webhook;
@@ -38,6 +39,27 @@ class CentralAiTest extends TestCase
         $this->assertSame('Hoi', CentralAi::text([['role' => 'user', 'content' => 'Hallo']])->text());
         $this->assertSame(['https://cdn.test/a.png'], CentralAi::tool('travel-poster', ['place' => 'Lissabon'])->imageUrls());
         Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/text') && $r['messages'][0]['content'] === 'Hallo');
+    }
+
+    public function test_messages_with_image_parts_are_sent_unchanged(): void
+    {
+        Http::fake(['ai.test/api/v1/text' => Http::response(['id' => 'job_4', 'status' => 'succeeded', 'output' => ['text' => '', 'json' => ['choice' => 2]]], 200)]);
+        $messages = [['role' => 'user', 'content' => [
+            Content::text('Photo 1:'),
+            Content::image('https://images.test/1.jpg', 'low'),
+            Content::text('Photo 2:'),
+            Content::image('01JFILE'),
+            ['type' => 'image', 'url' => 'https://images.test/3.jpg', 'detail' => 'high'],
+        ]]];
+
+        $this->assertSame(['choice' => 2], CentralAi::text($messages, ['tier' => 'fast', 'images' => null])->json());
+        Http::assertSent(fn (HttpRequest $r) => $r->data() === ['messages' => [['role' => 'user', 'content' => [
+            ['type' => 'text', 'text' => 'Photo 1:'],
+            ['type' => 'image', 'url' => 'https://images.test/1.jpg', 'detail' => 'low'],
+            ['type' => 'text', 'text' => 'Photo 2:'],
+            ['type' => 'image', 'file_id' => '01JFILE'],
+            ['type' => 'image', 'url' => 'https://images.test/3.jpg', 'detail' => 'high'],
+        ]]], 'tier' => 'fast']);
     }
 
     public function test_api_errors_become_exceptions_with_a_code(): void
